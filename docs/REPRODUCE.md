@@ -1,10 +1,16 @@
 # Reproduce the surface comparison
 
+This guide covers the PHerc. Paris. 4 benchmark and applying the correction to a new strip. For the two-scroll fibre benchmark, the four native settings use a separate set of CT inputs and evaluation commands. [PHerc. 172 and 332 reproduction guide](../native-comparison/README.md#reproduce-the-results)
+
 Run the commands from the root of this repository. The benchmark used Python 3.10.11, NumPy 1.26.4 and the Linux VC3D executable `vc_extend_edge`. The correction itself uses NumPy on CPU. A matching VC3D executable, or an executable wrapper that forwards its arguments to that build, is needed to regenerate the parent surfaces. The bundled TIFF reader can use system libtiff. For other compressed TIFF encodings install `tifffile` with `imagecodecs`.
 
 [VC3D benchmark release](https://github.com/ScrollPrize/villa/releases/tag/vc3d-archive-latest-444656323) · [VC3D source at the benchmark commit](https://github.com/ScrollPrize/villa/tree/97fb9336c8898be27e78eff8cd23ce5e7185ec0a)
 
 The Linux executable used in the study had SHA-256 `7449f2b1906a822074562e2ab3298534437e0dfbe826b28d38660c1199a29d37`. The examples below assume it is on your PATH. Alternatively, add `--extender /absolute/path/to/vc_extend_edge` to the command. A wrapper running inside a container must expose input, temporary and output paths at the same absolute locations. For a clean dependency install on Python 3.10, use `python3 -m venv .venv`, `source .venv/bin/activate`, then `python3 -m pip install numpy==1.26.4`.
+
+## Local access
+
+Review the [data notices](../DATA_LICENSES.md) before obtaining or using any source files. Keep generated views and outputs local. For a self-contained demonstration without a scan or VC3D, use [the synthetic example](../README.md#try-it-without-scan-data).
 
 ## One real example
 
@@ -19,7 +25,7 @@ python3 -m r103.demo \
 
 Use a new output directory. Open `local_example/VIEW.html` in a browser. Inspect the surface texture on each strip with the same depth and grayscale. Look down the centre and near both edges in the longitudinal sections. Change the position for a transverse section and toggle the mesh lines to see the material beneath them. Follow the 3D link to rotate the two meshes or show them one at a time. For the native application, open `local_example/PHercParis4.volpkg` in VC3D.
 
-The first 33 × 9 vertices of all three forward strips have registered coordinate hashes. The two-direction demonstration uses one shared starting patch and 30 added rows in each direction. The saved local result had 63 × 9 vertices and an R103 centreline length of 124.4 voxels. `MEASUREMENT.json` records counts and lengths. With the official mask the two-direction example returned 55 of 62 supported intervals for VC3D and 62 for R103. An interval is supported when at least 24 of its 48 sample positions land exclusively near the target and none land exclusively near another labeled sheet. Inspect the CT separately for fiber visibility.
+The first 33 × 9 vertices of all three forward strips have registered coordinate hashes. The two-direction demonstration uses one shared starting patch and 30 added rows in each direction. `MEASUREMENT.json` records counts and lengths locally. With the official mask, an interval is supported when at least 24 of its 48 sample positions land exclusively near the target and none land exclusively near another labeled sheet.
 
 You can also replay the correction if you already have a local example containing the two parent meshes and the normalized crop. Pass its containing directory to `python3 -m r103.demo --local-example /path/to/example --out local_replay`. A forward-only fixture produces 33 rows. The extended local fixture also verifies the two-direction meshes. All images are produced locally from the authorized CT.
 
@@ -39,15 +45,30 @@ done
 The seven region IDs, exact source digests, crop origins, starting instances and frozen coordinate hashes are in [starts.json](../results/starts.json). In the official collection choose each region by its ID. Download its `_volume.nrrd` and `_mask.nrrd` into `input/` or `input/<region>/`. For a single-start replay, only that region's two files are needed. [Official region catalogue](https://dl.ash2txt.org/full-scrolls/Scroll1/PHercParis4.volpkg/volumetric-instance-labels/instance-labels-harmonized/)
 
 ```sh
-python3 -m r103.panel --data-dir input --out all_starts
+python3 -m r103.panel --data-dir input --out .local/all_starts
 
 python3 -m r103.panel --data-dir input \
-  --case 10192_04048_03280_seed_2 --out example_loss
+  --case 10192_04048_03280_seed_2 --out .local/single_case
 ```
 
-The first command compares all 84 method-by-start results with [the trial table](../results/paired_scores.csv). The second writes `example_loss/VIEW.html` and its 3D overlay for the largest observed decline in target area. In each region, surfaces are computed and checked against their recorded hashes before the mask is opened for scoring.
+The first command checks 84 mesh hashes and 84 [score digests](../results/score-digests.json). Each score digest uses the 10 numeric fields in registry order, formatted to six decimal places, comma-separated in ASCII without a final newline. The second command writes `.local/single_case/VIEW.html` and its 3D overlay. In each region, surfaces are computed and checked against their recorded hashes before the mask is opened for scoring.
+
+```sh
+python3 results/summarize.py --scores .local/all_starts/verified_scores.csv
+```
+
+Add `--figure` with Matplotlib installed for a local paired chart. Without `--scores` this script verifies the manifest and reports the separate two-scroll fibre summary.
 
 Each start uses a 128³ crop. CT intensities are normalized using the 2nd and 98th percentiles of every third voxel along each axis, then clipped and rounded to uint8. A 3 × 9 starting edge is oriented from CT at the registered point. Each forward strip may grow by three blocks of ten rows. For area scoring, each quadrilateral is split into two triangles with three sampling positions per triangle. Each position receives a fixed share of the corresponding starting-edge triangle area. The nearest voxel is classified within a two-voxel radius as target only, other sheet only, both, or neither. These four classes are counted separately. Means give each of the 28 starts equal weight.
+
+## Inspect two texture traces locally
+
+After the complete panel replay, use its local mesh files and the original volumes and labels. The script checks the hashes of the surfaces, rendered intensities and selected track before showing three cross-sections per case. The contrast-based selection does not establish fibre identity.
+
+```sh
+python3 r103-trace-sections.py --data-dir input --panel-dir .local/all_starts \
+  --out .local/trace-sections.html
+```
 
 ## Apply R103 to an existing surface
 

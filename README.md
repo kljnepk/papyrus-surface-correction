@@ -1,39 +1,59 @@
-# R103 · CT-guided correction for VC3D edge extensions
+# R103 & R094 · CT-guided papyrus surface correction
 
-R103 adjusts a narrow surface strip after VC3D has extended it. If the mesh strays onto a neighbouring sheet, any downstream ink detector can sample the wrong page. R103 uses the local CT signal and the original starting edge to choose a correction. It writes a standard `tifxyz` surface that can be reopened in VC3D.
+When a mesh drifts between layers of a rolled papyrus, a later imaging step can sample the wrong sheet. These two algorithms use local intensity profiles to adjust an extended strip while keeping the starting edge fixed. Both run on a CPU without training. The corrected surface can be opened in Volume Cartographer (VC3D).
 
-## Results on PHerc. Paris. 4
+**[Run the synthetic example](#try-it-without-scan-data) · [Compare four settings](native-comparison/README.md) · [Use an existing strip](docs/REPRODUCE.md#apply-r103-to-an-existing-surface) · [Data conditions](DATA_LICENSES.md)**
 
-The correction was fixed before testing in seven previously unused regions of this scroll. All three methods completed the same 28 starts, four in each region.
+![Synthetic three-layer example showing a flat input, a row-uniform displacement and the varying R103 correction. Mean absolute z errors are 0.819, 0.579 and 0.197 voxels.](docs/synthetic.png)
 
-| Method | Mean area on the target sheet (voxel²) | Mean area on another sheet (voxel²) |
-| --- | ---: | ---: |
-| VC3D edge extension | 532.46 | 0.89 |
-| Uniform correction (R094) | 559.36 | 1.89 |
-| R103 | 589.64 | 0.11 |
+## Try it without scan data
 
-![Paired changes in target area for all 28 starts. R103 improved 20, lost area on seven and tied on one.](results/paired_changes.png)
+From the repository root, use Python 3.10+ and NumPy. The demo generates three mathematical layers with a known centre surface. The two correction functions receive the synthetic intensities and the input strip. The known shape is used for evaluation.
 
-Compared with VC3D, R103 gained **57.18 voxel² per start on average (+10.7%)**. Six of the seven regional means increased. The figure shows each individual start, including the largest loss (56.00 voxel², region `10192_04048_03280`, start 2). The metric measures where the mesh lies relative to sheet annotations. It does not measure ink legibility or time saved by an operator.
+```sh
+python3 -m pip install numpy
+python3 -B -m r103.synthetic --out .local/demo
+```
 
-[All paired scores](results/paired_scores.csv) · [Reproduction instructions and metric](docs/REPRODUCE.md)
+Open `.local/demo/VIEW.html` to move through cross-sections or rotate the meshes. The [example](r103/synthetic.py) measures vertical error over 90 new vertices. Its flat input is an analytic grid. The historical papyrus benchmark below uses a VC3D baseline and a different metric.
 
-## Inspect the result
+## What changed on papyrus?
 
-- **Check the numbers immediately.** From this repository, run `python3 results/summarize.py`. This calculation requires only Python.
-- **Inspect the CT.** Rebuild one real example from an official volume and its annotation. The local viewer shows both surfaces on the same grayscale, longitudinal and transverse CT sections, and a rotatable 3D overlay. You can also open the generated volume package in VC3D.
-- **Inspect a failure.** The instructions include a command for the start that lost 56 voxel², using the same display as the successful example.
+The comparison covers **48 starts in 16 regions** of PHerc. 172 and PHerc. 332. Each score is the longest consecutive run of a held-out fibre trace that stays within two voxels of an extended triangle, out of 41 stations. Higher is better. Each row uses a fixed extender setting.
 
-In the two-direction extension of region `01744_02256_04816`, start 0, the R103 centreline measured 124.4 voxels. Of 62 intervals along this strip, 55 met the annotation-overlap rule with VC3D and 62 with R103. This is a second look at one of the 28 starts.
+| VC3D setting | Native | With R094 | With R103 selection | R103 vs native |
+| --- | ---: | ---: | ---: | ---: |
+| Projection | 14.48 | 20.65 | 20.29 | +40.1% |
+| Midpoint | 14.85 | 21.33 | 20.23 | +36.2% |
+| Heun | 14.85 | 21.33 | 20.23 | +36.2% |
+| RK4 | 14.77 | 20.92 | 20.23 | +37.0% |
 
-## How it works
+**R094 gave the highest pooled mean in every setting.** In projection it improved the mean by 42.6% over native VC3D. R103 improved on the same baseline at 34 starts, tied at six and lost at eight. Across all settings, three starts reached 30 stations only with R103 and three others only with R094. This last comparison uses hindsight. It cannot select the best output on an unseen strip.
 
-Five longitudinal tracks estimate local shifts from CT profiles. The algorithm smooths these shifts across the width of the strip and joins compatible left and right halves. Four interleaved tracks assess the CT fit and decide between that surface and the uniform correction. Both candidates have the same starting edge. The correction requires no training or sheet mask at inference. The benchmark used annotated locations to place its starting windows.
+These starts were previously studied. The experiment measures local fibre proximity. It leaves whole-sheet continuity, ink legibility and performance on unseen regions open. [All 768 scores](native-comparison/scores.csv) · [192 recorded selections](native-comparison/replays.csv) · [Paired cases by scroll](r103-external-fibres.md) · [Gain and loss](native-comparison/README.md#inspect-a-gain-and-a-loss)
 
-[Correction source](r103/corrector.py) · [CT profiles and scoring of candidate surfaces](r103/profiles.py)
+## How the methods differ
 
-## Data and software
+- [R094](r094/README.md) estimates one displacement per row, applied along each vertex's local normal. It can be used independently.
+- [R103](r103/corrector.py) smooths five longitudinal tracks across the strip and joins compatible halves. Four interleaved tracks compare the candidate's CT fit with R094. The selector can retain R094.
+- Human annotations place the starts and supply the initial direction for the fibre panel. The held-out continuation is used for scoring. The correctors receive no sheet labels or continuation.
 
-Data were obtained from **EduceLab-Scrolls**, EduceLab / University of Kentucky. The Vesuvius Challenge provides the volumetric instance labels and VC3D. Obtain the scans from the official source under its data terms.
+## Check the evidence
 
-[Parsons et al. (2023), *EduceLab-Scrolls*](https://doi.org/10.48550/arXiv.2304.02084) · [PHerc. Paris. 4](https://scrollprize.org/data_browser/PHercParis4) · [Data terms](https://dl.ash2txt.org/LICENSE.txt) · [VC3D software](https://github.com/ScrollPrize/villa)
+The first two commands use only the Python standard library. The tests also need NumPy. These commands do not download data.
+
+```sh
+python3 -B results/summarize.py
+python3 -B native-comparison/verify.py
+python3 -B -m unittest discover -s tests -v
+```
+
+The [fibre replay guide](native-comparison/README.md#reproduce-the-results) covers local regeneration of all 709 distinct surfaces, geometric rescoring and R103 replay. The [separate sheet-area protocol](docs/REPRODUCE.md) supports local checking of the 28 PHerc. Paris. 4 starts. Obtain authorized inputs directly from their providers. No original CT, human trace files or reconstructed mesh arrays are shipped in this source tree.
+
+## Authorship and terms
+
+Piotr Wyszyński · [ORCID](https://orcid.org/0009-0002-5311-5488) · [Cite the software](CITATION.cff) · [Contact](https://github.com/kljnepk)
+
+The project grew out of the November 2026 Vesuvius Challenge submission. It is an independent implementation. Historical CT inputs include **EduceLab-Scrolls**, EduceLab / The University of Kentucky. Vesuvius Challenge supplied the fibre and sheet annotations and the VC3D environment. See [data provenance and publication conditions](DATA_LICENSES.md) and [external software](THIRD_PARTY.md).
+
+The author's original software is available under the [Noncommercial Research Software License 1.1](LICENSE.txt). Commercial use requires a separate written agreement. The license grants no patent rights. Existing permissions are preserved. [Scope and exclusions](NOTICE)

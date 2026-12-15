@@ -82,7 +82,7 @@ input{accent-color:#245950}small,.note{color:var(--muted)}table{border-collapse:
 """
 
 def page(ct, before, after, dest, note, measurements='', official=None,
-         label='PHerc. Paris. 4 · region 01744_02256_04816 · start 0'):
+         label='PHerc. Paris. 4 · region 01744_02256_04816 · start 0', *, synthetic=False):
     if before.shape != after.shape or before.ndim != 3 or before.shape[1:] != (9, 3):
         raise ValueError('Expected two matched strips.')
     surfaces = [[sheet(ct, mesh, depth) for mesh in (before, after)] for depth in (-2, -1, 0, 1, 2)]
@@ -122,4 +122,11 @@ def page(ct, before, after, dest, note, measurements='', official=None,
             +proof+measurements+'<p class="note">Dark pixels beyond the CT boundary indicate missing samples. Annotation overlap describes sheet position. Identifying individual fibers requires visual inspection.</p>'
             '<script>const planes='+json.dumps(surfaces,separators=(',',':'))+', cuts='+json.dumps(cuts,separators=(',',':'))+', transverse='+json.dumps(transects,separators=(',',':'))+', fields='+json.dumps(contexts,separators=(',',':'))+
             ';const e=id=>document.getElementById(id);function update(){const pair=planes[e("dep").value];e("before").src=pair[0];e("after").src=pair[1];e("cut").src=cuts[e("col").value][Number(e("line").checked)];e("sect").src=transverse[e("station").value][Number(e("line").checked)];const f=fields[e("station").value];e("context0").src=f[0];e("context1").src=f[1];}for(const id of ["dep","col","line","station"])e(id).addEventListener("change",update);</script></main></html>')
+    if synthetic:
+        text = (text.replace('VC3D', 'Input').replace('PHerc. Paris. 4', 'Analytic phantom')
+                .replace('Following one papyrus sheet in CT', 'Following a synthetic sheet')
+                .replace('the public mesh', 'the flat input')
+                .replace('only the measured strip has a sheet-assignment score.', 'the error uses only the new vertices.')
+                .replace('Annotation overlap describes sheet position. Identifying individual fibers requires visual inspection.',
+                         'All intensities here are generated from three mathematical layers.'))
     Path(dest).write_text(text, encoding='utf-8')

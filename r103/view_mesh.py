@@ -57,9 +57,11 @@ window.addEventListener('resize',draw);draw();
 """
 
 def write_view(path, base, corrected, anchor,
-               label='PHerc. Paris. 4 · region 01744_02256_04816 · start 0'):
+               label='PHerc. Paris. 4 · region 01744_02256_04816 · start 0', *, synthetic=False):
     # Tifxyz is displayed as X,Y,Z. Surface routines store arrays as Z,Y,X.
     ribbons = [mesh[..., ::-1].astype(float).tolist() for mesh in (base, corrected)]
     page = TEMPLATE.replace('MESH_DATA', json.dumps(ribbons, separators=(',', ':'), allow_nan=False))
     page = page.replace('ANCHOR', json.dumps(anchor[::-1].astype(float).tolist(), allow_nan=False))
+    if synthetic:
+        page = page.replace('VC3D', 'Input').replace('measured mesh', 'synthetic mesh')
     Path(path).write_text(page.replace('CASE_LABEL', html.escape(label)), encoding='utf-8')

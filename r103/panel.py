@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from results.summarize import manifest, score_digest
 from .corrector import correct
 from .demo import extend
 from .views import page
@@ -56,7 +57,7 @@ def predict_start(ct, seed, reference, work, extender):
     return meshes
 
 
-def compare_scores(meshes, seed, labels, instance, expected):
+def compare_scores(meshes, seed, labels, instance, key, data):
     if int(labels[64,64,64]) != instance:
         raise ValueError("The annotation at the registered starting point has changed.")
     target, other = masks(labels)
@@ -66,11 +67,10 @@ def compare_scores(meshes, seed, labels, instance, expected):
         measured = {col: result[key] for col, key in METRICS.items()}
         for index, block in enumerate(result["blocks"], 1):
             measured[f"target_area_by_step_{index}"] = block[1]
-        for col, value in measured.items():
-            if abs(float(value) - float(expected[method][col])) > 1e-6:
-                raise ValueError(f"{method} differs from the archived {col}.")
         measured["complete"] = int(measured["complete"])
-        rows.append({"fixed_start":expected[method]["fixed_start"], "method":method, **measured})
+        if score_digest(measured, data["fields"]) != data["starts"][key][method]:
+            raise ValueError(f"{key} {method} differs from the archived scores.")
+        rows.append({"fixed_start": key, "method": method, **measured})
     return rows
 
 
@@ -78,20 +78,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, required=True, help="Directory of unmodified official volumes and masks")
     parser.add_argument("--extender", default="vc_extend_edge", help="Path to the VC3D binary or executable wrapper")
-    parser.add_argument("--case", help="Optional fixed start ID from results/paired_scores.csv")
+    parser.add_argument("--case", help="Optional fixed start ID from results/score-digests.json")
     parser.add_argument("--out", type=Path, required=True, help="New directory for the validated scores")
     args = parser.parse_args()
     out = args.out.absolute()
     if out.exists() or out.is_symlink():
         parser.error("Choose a new output directory.")
-    with (BASE / "paired_scores.csv").open(newline="") as src:
-        table = csv.DictReader(src)
-        fields = table.fieldnames
-        expected = {}
-        for row in table:
-            expected.setdefault(row["fixed_start"], {})[row["method"]] = row
+    checks = manifest()
+    fields, expected = checks["fields"], checks["starts"]
     if args.case and args.case not in expected:
-        parser.error("Unknown --case. Use a fixed_start value from results/paired_scores.csv.")
+        parser.error("Unknown --case. Use a fixed_start value from results/score-digests.json.")
     registry = json.loads((BASE / "starts.json").read_text())
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as temporary:
@@ -118,7 +114,8 @@ def main():
                     frozen[key] = (meshes, seed, crop, data["target_instance"])
                 labels = read_cube(args.data_dir, region, "mask", entry["mask_sha256"])
                 for key, (meshes, seed, crop, instance) in frozen.items():
-                    writer.writerows(compare_scores(meshes, seed, labels[crop], instance, expected[key]))
+                    writer.writerows(compare_scores(meshes, seed, labels[crop], instance, key, checks))
+                    np.savez_compressed(stage / f"{key}.npz", **meshes)
                     if args.case:
                         label = f"PHerc. Paris. 4 · region {region} · start {key.rsplit('_', 1)[1]}"
                         before, after = meshes["VC3D"], meshes["R103"]

@@ -1,4 +1,7 @@
-"""Summarize the paired scores. Use --figure to regenerate the README figure."""
+"""Verify the registered panel or summarize a locally reproduced score table."""
+import hashlib
+import json
+import re
 import argparse
 import csv
 from collections import defaultdict
@@ -9,14 +12,37 @@ ROOT = Path(__file__).resolve().parent
 METHODS = ("VC3D", "R094", "R103")
 
 
-def read_results():
+def score_digest(row, fields):
+    # Compare canonical scores at six decimals without distributing the measurements.
+    text = ",".join(f"{float(row[key]):.6f}" for key in fields[2:])
+    return hashlib.sha256(text.encode("ascii")).hexdigest()
+
+
+def manifest():
+    data = json.loads((ROOT / "score-digests.json").read_text())
+    panel = json.loads((ROOT / "starts.json").read_text())
+    ids = {f"{region}_seed_{seed}" for region, entry in panel.items() for seed in entry["starts"]}
+    if len(ids) != 28 or set(data["starts"]) != ids:
+        raise ValueError("Incomplete panel")
+    for key, rows in data["starts"].items():
+        if set(rows) != set(METHODS) or any(not re.fullmatch("[a-f0-9]{64}", v) for v in rows.values()):
+            raise ValueError(f"Invalid digest set for {key}")
+    return data
+
+
+def read_results(path):
+    data = manifest()
     starts = defaultdict(dict)
-    with (ROOT / "paired_scores.csv").open(newline="") as stream:
+    with path.open(newline="") as stream:
         for row in csv.DictReader(stream):
             key, method = row["fixed_start"], row["method"]
+            if score_digest(row, data["fields"]) != data["starts"].get(key, {}).get(method):
+                raise ValueError(f"Unregistered result for {key} {method}")
             if method in starts[key]:
                 raise ValueError(f"Duplicate result for {key} and {method}")
             starts[key][method] = row
+    if not starts:
+        raise ValueError("No results")
     for key, rows in starts.items():
         if set(rows) != set(METHODS):
             raise ValueError(f"Incomplete scores for {key}")
@@ -62,8 +88,21 @@ def make_figure(regions, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--figure", action="store_true", help="Regenerate paired_changes.png using matplotlib")
+    parser.add_argument("--scores", type=Path, help="Local verified_scores.csv from r103.panel")
     args = parser.parse_args()
-    starts = read_results()
+    if args.scores is None:
+        if args.figure:
+            parser.error("--figure requires --scores")
+        print(f'{len(manifest()["starts"])} registered starts with three score digests each.')
+        with (ROOT.parent / "r094" / "paired-scores.csv").open(newline="") as src:
+            rows = list(csv.DictReader(src))
+        for method in METHODS:
+            print(f"{method:5}  mean longest run on {len(rows)} fibre starts: "
+                  f"{fmean(int(row[method]) for row in rows):.4f}")
+        return
+    starts = read_results(args.scores)
+    if args.figure and len(starts) != 28:
+        parser.error("The full 28-start panel is required for --figure.")
     print(f"{len(starts)} matched starts")
     for method in METHODS:
         rows = [arms[method] for arms in starts.values()]
@@ -84,7 +123,7 @@ def main():
     for region, values in regions.items():
         print(f"  {region}  {fmean(values):+.4f}")
     if args.figure:
-        make_figure(regions, ROOT / "paired_changes.png")
+        make_figure(regions, args.scores.parent / "paired_changes.png")
 
 
 if __name__ == "__main__":

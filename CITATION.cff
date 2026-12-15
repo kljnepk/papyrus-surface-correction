@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "Cite the software revision you used. Cite the source data separately as described in DATA_LICENSES.md."
+title: "Papyrus Surface Correction — R103 and R094"
+type: software
+authors:
+  - family-names: "Wyszyński"
+    given-names: "Piotr"
+    orcid: "https://orcid.org/0009-0002-5311-5488"
+repository-code: "https://github.com/kljnepk/vc3d-surface-correction"
+license-url: "https://github.com/kljnepk/vc3d-surface-correction/blob/main/LICENSE.txt"
+keywords:
+  - X-ray computed tomography
+  - papyrus
+  - surface correction
+  - virtual unwrapping
+  - reproducibility
+references:
+  - type: software
+    title: "Volume Cartographer (VC3D)"
+    authors:
+      - name: "Vesuvius Challenge"
+    repository-code: "https://github.com/ScrollPrize/villa"
+    commit: "97fb9336c8898be27e78eff8cd23ce5e7185ec0a"
+  - type: data
+    title: "Vesuvius Challenge fibre skeletons"
+    version: "Dataset004_sk-fibers-binary-20250728"
+    authors:
+      - name: "Vesuvius Challenge"
+    url: "https://scrollprize.org/data_datasets#fiber-skeletons-2025-07"
+  - type: article
+    title: "EduceLab-Scrolls: Verifiable Recovery of Text from Herculaneum Papyri using X-ray CT"
+    year: 2023
+    doi: "10.48550/arXiv.2304.02084"
+    authors:
+      - family-names: "Parsons"
+        given-names: "S."
+      - family-names: "Parker"
+        given-names: "C. S."
+      - family-names: "Chapman"
+        given-names: "C."
+      - family-names: "Hayashida"
+        given-names: "M."
+      - family-names: "Seales"
+        given-names: "W. B."
