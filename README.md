@@ -56,4 +56,4 @@ Piotr Wyszyński · [ORCID](https://orcid.org/0009-0002-5311-5488) · [Cite the 
 
 The project grew out of the November 2026 Vesuvius Challenge submission. It is an independent implementation. Historical CT inputs include **EduceLab-Scrolls**, EduceLab / The University of Kentucky. Vesuvius Challenge supplied the fibre and sheet annotations and the VC3D environment. See [data provenance and publication conditions](DATA_LICENSES.md) and [external software](THIRD_PARTY.md).
 
-The author's original software is available under the [Noncommercial Research Software License 1.1](LICENSE.txt). Commercial use requires a separate written agreement. The license grants no patent rights. Existing permissions are preserved. [Scope and exclusions](NOTICE)
+The author's original software is free for noncommercial use under the [Noncommercial Research Software License 1.2](LICENSE.txt). Commercial use requires a separate paid agreement negotiated and signed with Piotr Wyszyński in advance. The license grants no patent rights. Existing permissions are preserved. [Scope and exclusions](NOTICE)
