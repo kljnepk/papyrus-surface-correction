@@ -6,8 +6,8 @@ authors:
   - family-names: "Wyszyński"
     given-names: "Piotr"
     orcid: "https://orcid.org/0009-0002-5311-5488"
-repository-code: "https://github.com/kljnepk/vc3d-surface-correction"
-license-url: "https://github.com/kljnepk/vc3d-surface-correction/blob/main/LICENSE.txt"
+repository-code: "https://github.com/kljnepk/papyrus-surface-correction"
+license-url: "https://github.com/kljnepk/papyrus-surface-correction/blob/main/LICENSE.txt"
 keywords:
   - X-ray computed tomography
   - papyrus
