@@ -48,12 +48,14 @@ python3 -B native-comparison/verify.py
 python3 -B -m unittest discover -s tests -v
 ```
 
-The [fibre replay guide](native-comparison/README.md#reproduce-the-results) covers local regeneration of all 709 distinct surfaces, geometric rescoring and R103 replay. The [separate sheet-area protocol](docs/REPRODUCE.md) supports local checking of the 28 PHerc. Paris. 4 starts. Obtain authorized inputs directly from their providers. No original CT, human trace files or reconstructed mesh arrays are shipped in this source tree.
+The [fibre replay guide](native-comparison/README.md#reproduce-the-results) covers local regeneration of all 709 distinct surfaces, geometric rescoring and R103 replay. The [separate sheet-area protocol](docs/REPRODUCE.md) supports local checking of the 28 PHerc. Paris. 4 starts. For a single scan, follow the [NRRD example](docs/REPRODUCE.md#one-real-example). Obtain authorized inputs directly from their providers. No original CT, human trace files or reconstructed mesh arrays are shipped in this source tree.
 
 ## Authorship and terms
 
-Piotr Wyszyński · [ORCID](https://orcid.org/0009-0002-5311-5488) · [Cite the software](CITATION.cff) · [Contact](https://github.com/kljnepk)
+Piotr Wyszyński · [ORCID](https://orcid.org/0009-0002-5311-5488) · [Cite the software](CITATION.cff)
 
 The project grew out of the November 2026 Vesuvius Challenge submission. It is an independent implementation. Historical CT inputs include **EduceLab-Scrolls**, EduceLab / The University of Kentucky. Vesuvius Challenge supplied the fibre and sheet annotations and the VC3D environment. See [data provenance and publication conditions](DATA_LICENSES.md) and [external software](THIRD_PARTY.md).
 
 The author's original software is free for noncommercial use under the [Noncommercial Research Software License 1.2](LICENSE.txt). Commercial use requires a separate paid agreement negotiated and signed with Piotr Wyszyński in advance. The license grants no patent rights. Existing permissions are preserved. [Scope and exclusions](NOTICE)
+
+For research or software licensing inquiries, email [kolejnaepoka@proton.me](mailto:kolejnaepoka@proton.me). The software agreement does not grant access to third-party scans. Please use the [synthetic example](#try-it-without-scan-data) for public problem reports.
